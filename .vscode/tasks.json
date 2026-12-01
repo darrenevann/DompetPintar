@@ -1,0 +1,40 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "DompetPintar: Jalankan server API",
+      "type": "process",
+      "command": "${command:python.interpreterPath}",
+      "args": ["-u", "${workspaceFolder}/server_dompet.py"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "dompet-api",
+        "pattern": { "regexp": "^(?!)$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^.*$",
+          "endsPattern": "^API DompetPintar berjalan di .*"
+        }
+      }
+    },
+    {
+      "label": "DompetPintar: Buka aplikasi Chrome",
+      "type": "shell",
+      "command": "flutter",
+      "args": ["run", "-d", "chrome"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "DompetPintar: Jalankan semua",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "DompetPintar: Jalankan server API",
+        "DompetPintar: Buka aplikasi Chrome"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
