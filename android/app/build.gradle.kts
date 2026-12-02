@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.example.dompetpintar"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    ndkVersion = providers.gradleProperty("dompetpintarNdkVersion").getOrElse(flutter.ndkVersion)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -37,6 +37,16 @@ def siapkan_database():
                 batas REAL NOT NULL CHECK (batas > 0)
             )
         """)
+        koneksi.execute("""
+            CREATE TABLE IF NOT EXISTS pengaturan (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                saldo_awal REAL NOT NULL CHECK (saldo_awal >= 0)
+            )
+        """)
+        # Pertahankan saldo bawaan versi sebelumnya saat migrasi database.
+        koneksi.execute(
+            'INSERT INTO pengaturan VALUES (1, 10150000) ON CONFLICT(id) DO NOTHING'
+        )
         if not tabel_sudah_ada:
             sekarang = datetime.now().isoformat()
             koneksi.executemany(
@@ -114,6 +124,17 @@ class ApiDompet(BaseHTTPRequestHandler):
         self.kirim_json(status, data)
 
     def proses(self, koneksi, bagian):
+        if bagian == ['pengaturan']:
+            if self.command == 'GET':
+                baris = koneksi.execute('SELECT saldo_awal FROM pengaturan WHERE id = 1')
+                return 200, dict(baris.fetchone())
+            if self.command == 'PUT':
+                saldo = self.baca_json().get('saldo_awal')
+                if type(saldo) not in (int, float) or not 0 <= saldo <= 1e308:
+                    raise ValueError('Saldo awal harus nol atau lebih.')
+                koneksi.execute('UPDATE pengaturan SET saldo_awal = ? WHERE id = 1', (saldo,))
+                return 200, {'saldo_awal': saldo}
+
         if bagian == ['transaksi'] and self.command == 'GET':
             baris = koneksi.execute('SELECT * FROM transaksi ORDER BY tanggal DESC')
             return 200, [dict(item) for item in baris]

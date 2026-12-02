@@ -22,9 +22,8 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  static const double _saldoAwal = 10150000;
-
   int _selectedIndex = 0;
+  double _saldoAwal = 0;
   late final FinanceRepository _repository;
   final TextEditingController _judulController = TextEditingController();
   final TextEditingController _nominalController = TextEditingController();
@@ -55,6 +54,7 @@ class _MainScreenState extends State<MainScreen> {
       setState(() {
         _daftarTransaksi = data.transaksi;
         _daftarBudget = data.anggaran;
+        _saldoAwal = data.saldoAwal;
         _loadError = null;
         _isReady = true;
       });
@@ -150,7 +150,7 @@ class _MainScreenState extends State<MainScreen> {
     );
   }
 
-  double? _parseNominal(String input) {
+  double? _parseNominal(String input, {bool bolehNol = false}) {
     var normalized = input.trim().replaceAll(RegExp(r'\s+'), '');
     normalized = normalized.replaceFirst(
       RegExp(r'^Rp\.?', caseSensitive: false),
@@ -163,7 +163,11 @@ class _MainScreenState extends State<MainScreen> {
 
     normalized = normalized.replaceAll('.', '').replaceFirst(',', '.');
     final value = double.tryParse(normalized);
-    return value != null && value.isFinite && value > 0 ? value : null;
+    return value != null &&
+            value.isFinite &&
+            (value > 0 || bolehNol && value == 0)
+        ? value
+        : null;
   }
 
   Future<void> _konfirmasiHapus(Transaksi transaksi) async {
@@ -203,8 +207,44 @@ class _MainScreenState extends State<MainScreen> {
     }
   }
 
-  Future<void> _editAnggaran(Budget budget) async {
-    String input = budget.batas.toString().replaceFirst('.', ',');
+  Future<void> _editAnggaran(Budget budget) => _editNominal(
+    judul: 'Anggaran ${budget.kategori}',
+    label: 'Batas anggaran',
+    nilaiAwal: budget.batas,
+    simpan: (batas) async {
+      final anggaran = await _repository.simpanAnggaran(
+        Budget(kategori: budget.kategori, batas: batas),
+      );
+      if (!mounted) return;
+      setState(() {
+        final index = _daftarBudget.indexWhere(
+          (item) => item.kategori == anggaran.kategori,
+        );
+        _daftarBudget[index] = anggaran;
+      });
+    },
+  );
+
+  Future<void> _editSaldoAwal() => _editNominal(
+    judul: 'Atur saldo awal',
+    label: 'Saldo awal',
+    nilaiAwal: _saldoAwal,
+    bolehNol: true,
+    simpan: (nominal) async {
+      final saldo = await _repository.simpanSaldoAwal(nominal);
+      if (mounted) setState(() => _saldoAwal = saldo);
+    },
+  );
+
+  Future<void> _editNominal({
+    required String judul,
+    required String label,
+    required double nilaiAwal,
+    required Future<void> Function(double) simpan,
+    bool bolehNol = false,
+  }) async {
+    final teksAwal = nilaiAwal.toString().replaceFirst('.', ',');
+    String input = teksAwal;
     bool sedangMenyimpan = false;
     String? pesanError;
 
@@ -215,16 +255,16 @@ class _MainScreenState extends State<MainScreen> {
         builder: (context, setDialogState) => PopScope(
           canPop: !sedangMenyimpan,
           child: AlertDialog(
-            title: Text('Anggaran ${budget.kategori}'),
+            title: Text(judul),
             content: TextFormField(
-              initialValue: input,
+              initialValue: teksAwal,
               onChanged: (nilai) => input = nilai,
               enabled: !sedangMenyimpan,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
               decoration: InputDecoration(
-                labelText: 'Batas anggaran',
+                labelText: label,
                 prefixText: 'Rp. ',
                 border: const OutlineInputBorder(),
                 errorText: pesanError,
@@ -242,8 +282,11 @@ class _MainScreenState extends State<MainScreen> {
                 onPressed: sedangMenyimpan
                     ? null
                     : () async {
-                        final batas = _parseNominal(input);
-                        if (batas == null) {
+                        final nominal = _parseNominal(
+                          input,
+                          bolehNol: bolehNol,
+                        );
+                        if (nominal == null) {
                           setDialogState(
                             () => pesanError = 'Masukkan nominal yang valid.',
                           );
@@ -254,22 +297,15 @@ class _MainScreenState extends State<MainScreen> {
                           pesanError = null;
                         });
                         try {
-                          final anggaran = await _repository.simpanAnggaran(
-                            Budget(kategori: budget.kategori, batas: batas),
-                          );
-                          if (!mounted || !dialogContext.mounted) return;
-                          setState(() {
-                            final index = _daftarBudget.indexWhere(
-                              (item) => item.kategori == anggaran.kategori,
-                            );
-                            _daftarBudget[index] = anggaran;
-                          });
-                          Navigator.pop(dialogContext);
+                          await simpan(nominal);
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
                         } catch (error) {
                           if (!dialogContext.mounted) return;
                           setDialogState(() {
                             sedangMenyimpan = false;
-                            pesanError = 'Anggaran gagal disimpan. Coba lagi.';
+                            pesanError = 'Nominal gagal disimpan. Coba lagi.';
                           });
                         }
                       },
@@ -499,6 +535,7 @@ class _MainScreenState extends State<MainScreen> {
         totalSaldo: _totalSaldo,
         totalPemasukan: _totalPemasukan,
         totalPengeluaran: _totalPengeluaran,
+        onEditSaldoAwal: _editSaldoAwal,
       ),
       TransaksiScreen(
         daftarTransaksi: _daftarTransaksi,

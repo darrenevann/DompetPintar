@@ -12,6 +12,7 @@ class DashboardScreen extends StatefulWidget {
   final double totalSaldo;
   final double totalPemasukan;
   final double totalPengeluaran;
+  final VoidCallback onEditSaldoAwal;
 
   const DashboardScreen({
     super.key,
@@ -20,6 +21,7 @@ class DashboardScreen extends StatefulWidget {
     required this.totalSaldo,
     required this.totalPemasukan,
     required this.totalPengeluaran,
+    required this.onEditSaldoAwal,
   });
 
   @override
@@ -119,9 +121,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(width: 12),
                   Row(
                     children: [
-                      const BrutalistCard(
-                        padding: EdgeInsets.all(10),
-                        child: Icon(Icons.settings, size: 24),
+                      BrutalistCard(
+                        padding: EdgeInsets.zero,
+                        child: IconButton(
+                          tooltip: 'Atur saldo awal',
+                          constraints: const BoxConstraints.tightFor(
+                            width: 44,
+                            height: 44,
+                          ),
+                          onPressed: widget.onEditSaldoAwal,
+                          icon: const Icon(Icons.settings, size: 24),
+                        ),
                       ),
                       const SizedBox(width: 12),
                       AnimatedContainer(

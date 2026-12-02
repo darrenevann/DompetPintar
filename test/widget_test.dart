@@ -4,6 +4,7 @@ import 'package:dompetpintar/main.dart';
 import 'package:dompetpintar/models/transaksi.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -11,6 +12,7 @@ void main() {
   late MockClient client;
   late List<Map<String, dynamic>> transaksi;
   late Map<String, num> anggaran;
+  late num saldoAwal;
 
   setUp(() {
     final tanggal = DateTime.now().toIso8601String();
@@ -41,9 +43,16 @@ void main() {
       },
     ];
     anggaran = {'Makanan': 2000000, 'Transportasi': 750000};
+    saldoAwal = 10150000;
 
     client = MockClient((permintaan) async {
       final jalur = permintaan.url.pathSegments;
+      if (jalur.first == 'pengaturan') {
+        if (permintaan.method == 'PUT') {
+          saldoAwal = jsonDecode(permintaan.body)['saldo_awal'] as num;
+        }
+        return http.Response(jsonEncode({'saldo_awal': saldoAwal}), 200);
+      }
       if (permintaan.method == 'GET' && jalur.first == 'transaksi') {
         return http.Response(jsonEncode(transaksi), 200);
       }
@@ -76,6 +85,72 @@ void main() {
       return http.Response('{"pesan":"Data tidak ditemukan."}', 404);
     });
   });
+
+  testWidgets('saldo awal nol tersimpan dan digunakan dashboard', (
+    tester,
+  ) async {
+    await tester.pumpWidget(DompetPintarApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Atur saldo awal'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '0');
+    await tester.tap(find.text('Simpan'));
+    await tester.pumpAndSettle();
+    expect(saldoAwal, 0);
+    await tester.tap(find.byKey(const ValueKey('toggle-saldo')));
+    await tester.pumpAndSettle();
+    expect(find.text(formatRupiah(4850000)), findsOneWidget);
+  });
+
+  testWidgets('asisten menunjukkan kelebihan dan batas belanja harian', (
+    tester,
+  ) async {
+    anggaran['Makanan'] = 40000;
+    await tester.pumpWidget(DompetPintarApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Budget'));
+    await tester.pumpAndSettle();
+    expect(find.text('Terlampaui'), findsOneWidget);
+    expect(
+      find.text('Lebih ${formatRupiah(10000)} dari batas.'),
+      findsOneWidget,
+    );
+    final sekarang = DateTime.now();
+    final hari =
+        DateTime(sekarang.year, sekarang.month + 1, 0).day - sekarang.day + 1;
+    expect(
+      find.textContaining('Saran ${formatRupiah(750000 ~/ hari)} per hari'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('laporan bulan aktif dikirim ke kanal berbagi Android', (
+    tester,
+  ) async {
+    const kanal = MethodChannel('dompetpintar/laporan');
+    final pengirim = tester.binding.defaultBinaryMessenger;
+    MethodCall? panggilan;
+    pengirim.setMockMethodCallHandler(kanal, (call) async {
+      panggilan = call;
+      return null;
+    });
+    addTearDown(() => pengirim.setMockMethodCallHandler(kanal, null));
+    await tester.pumpWidget(DompetPintarApp(client: client));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Laporan'));
+    await tester.pumpAndSettle();
+    final tombol = find.text('Bagikan laporan');
+    await tester.ensureVisible(tombol);
+    await tester.pumpAndSettle();
+    await tester.tap(tombol);
+    await tester.pumpAndSettle();
+    expect(panggilan?.method, 'bagikan');
+    expect(
+      panggilan?.arguments,
+      contains('Pengeluaran ${formatRupiah(150000)}'),
+    );
+    expect(panggilan?.arguments, contains('3 transaksi'));
+  }, variant: const TargetPlatformVariant({TargetPlatform.android}));
 
   testWidgets('klik ikon search membuka dan fokus pada search bar', (
     WidgetTester tester,

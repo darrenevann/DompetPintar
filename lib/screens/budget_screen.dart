@@ -22,6 +22,8 @@ class BudgetScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sekarang = DateTime.now();
+    final hariTerakhir = DateTime(sekarang.year, sekarang.month + 1, 0).day;
+    final sisaHari = hariTerakhir - sekarang.day + 1;
     final pengeluaranPerKategori = <String, double>{};
     for (final transaksi in daftarTransaksi) {
       if (transaksi.tipe == 'Pengeluaran' &&
@@ -39,7 +41,10 @@ class BudgetScreen extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // header
-        const AppHeader(title: 'Anggaran.', subtitle: 'Kendalikan uangmu.'),
+        const AppHeader(
+          title: 'Anggaran.',
+          subtitle: 'Asisten Anggaran Bulanan',
+        ),
         const SizedBox(height: 20),
 
         // daftar budget
@@ -50,8 +55,32 @@ class BudgetScreen extends StatelessWidget {
             separatorBuilder: (context, index) => const SizedBox(height: 16),
             itemBuilder: (context, index) {
               final budget = daftarBudget[index];
-              final terpakai = pengeluaranPerKategori[budget.kategori] ?? 0;
+              final terpakai = pengeluaranPerKategori[budget.kategori] ?? 0.0;
               final rasio = (terpakai / budget.batas).clamp(0.0, 1.0);
+              final sisa = double.parse(
+                (budget.batas - terpakai).toStringAsFixed(2),
+              );
+              final (status, warnaStatus, saran) = switch (sisa) {
+                < 0 => (
+                  'Terlampaui',
+                  const Color(0xFF9C2626),
+                  'Lebih ${formatRupiah(-sisa)} dari batas.',
+                ),
+                0 => (
+                  'Habis',
+                  const Color(0xFF9C2626),
+                  'Anggaran kategori ini sudah habis.',
+                ),
+                _ => (
+                  rasio >= 0.8 ? 'Hampir Habis' : 'Aman',
+                  rasio >= 0.8
+                      ? const Color(0xFF825100)
+                      : const Color(0xFF275D30),
+                  'Sisa ${formatRupiah(sisa)}\n'
+                      'Saran ${formatRupiah((sisa / sisaHari).floorToDouble())} '
+                      'per hari selama $sisaHari hari.',
+                ),
+              };
               final warna = switch (budget.kategori) {
                 'Transportasi' => const Color(0xFFFF9E9E),
                 'Hiburan' => const Color(0xFFFFD166),
@@ -131,6 +160,16 @@ class BudgetScreen extends StatelessWidget {
                         );
                       },
                     ),
+                    const SizedBox(height: 12),
+                    Text(
+                      status,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: warnaStatus,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(saran),
                   ],
                 ),
               );

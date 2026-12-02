@@ -9,8 +9,13 @@ import '../models/transaksi.dart';
 class FinanceData {
   final List<Transaksi> transaksi;
   final List<Budget> anggaran;
+  final double saldoAwal;
 
-  const FinanceData({required this.transaksi, required this.anggaran});
+  const FinanceData({
+    required this.transaksi,
+    required this.anggaran,
+    required this.saldoAwal,
+  });
 }
 
 class FinanceRepository {
@@ -35,6 +40,7 @@ class FinanceRepository {
     final respons = await Future.wait([
       _client.get(_alamat('transaksi')).timeout(_waktuTunggu),
       _client.get(_alamat('anggaran')).timeout(_waktuTunggu),
+      _client.get(_alamat('pengaturan')).timeout(_waktuTunggu),
     ]);
     final transaksi =
         (_bacaRespons(respons[0]) as List)
@@ -44,7 +50,24 @@ class FinanceRepository {
     final anggaran = (_bacaRespons(respons[1]) as List)
         .map((item) => Budget.fromJson(item as Map<String, dynamic>))
         .toList();
-    return FinanceData(transaksi: transaksi, anggaran: anggaran);
+    final pengaturan = _bacaRespons(respons[2]) as Map<String, dynamic>;
+    return FinanceData(
+      transaksi: transaksi,
+      anggaran: anggaran,
+      saldoAwal: (pengaturan['saldo_awal'] as num).toDouble(),
+    );
+  }
+
+  Future<double> simpanSaldoAwal(double saldo) async {
+    final respons = await _client
+        .put(
+          _alamat('pengaturan'),
+          headers: _headerJson,
+          body: jsonEncode({'saldo_awal': saldo}),
+        )
+        .timeout(_waktuTunggu);
+    final pengaturan = _bacaRespons(respons) as Map<String, dynamic>;
+    return (pengaturan['saldo_awal'] as num).toDouble();
   }
 
   Future<Transaksi> simpanTransaksi(

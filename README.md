@@ -18,7 +18,7 @@
 
 ## 📖 Tentang Proyek
 
-**Dompet Pintar** membantu pengguna mencatat transaksi harian, memantau batas anggaran per kategori, dan melihat tren pengeluaran dalam satu aplikasi yang ringan. Seluruh data tersimpan **langsung di perangkat**, sehingga aplikasi bisa dipakai tanpa akun dan tanpa koneksi internet.
+**Dompet Pintar** membantu pengguna mencatat transaksi harian, memantau batas anggaran per kategori, dan melihat tren pengeluaran. Aplikasi Flutter berkomunikasi dengan API Python yang menyimpan data di SQLite. Lihat [panduan menjalankan aplikasi](cara_menjalankan.md) untuk konfigurasi lokal dan demo HTTPS dari HP.
 
 Tampilannya memakai gaya **Neo-Brutalism**: border hitam tebal, bayangan keras tanpa blur, dan warna pastel kontras.
 
@@ -26,6 +26,7 @@ Tampilannya memakai gaya **Neo-Brutalism**: border hitam tebal, bayangan keras t
 
 ### 📊 Dashboard
 * **Kartu Total Saldo:** Saldo disembunyikan secara bawaan demi privasi. Ketuk ikon mata atau tekan lama pada saldo untuk menampilkannya.
+* **Atur Saldo Awal:** Ketuk ikon roda gigi, masukkan saldo awal, lalu pilih **Simpan**. Pengguna bisa mengisi Rp0. Dashboard menghitung saldo akhir dari saldo awal ditambah pemasukan dan dikurangi pengeluaran. Pengaturan tetap tersimpan saat aplikasi dibuka kembali.
 * **Ringkasan Arus Kas:** Kartu terpisah untuk total pemasukan (hijau) dan total pengeluaran (merah muda).
 * **Transaksi Terbaru:** Daftar transaksi dengan ikon dan warna sesuai tipenya.
 * **Pencarian Cepat:** Cari transaksi berdasarkan judul, tipe, atau kategori. Search bar langsung fokus saat ikon pencarian diketuk.
@@ -33,19 +34,22 @@ Tampilannya memakai gaya **Neo-Brutalism**: border hitam tebal, bayangan keras t
 ### 💸 Transaksi
 * **Tambah Transaksi:** Tombol `+` membuka dialog berisi judul, nominal (dengan prefix `Rp.`), tipe, dan pemilih tanggal.
 * **Filter Riwayat:** Tampilkan `Semua`, `Pemasukan`, atau `Pengeluaran` dengan satu ketukan.
-* **Detail Transaksi:** Ketuk transaksi untuk melihat judul, tipe, nominal, dan tanggal.
+* **Detail, Edit, dan Hapus:** Ketuk dua kali kartu transaksi untuk melihat detail atau membuka tindakan **Edit** dan **Hapus**. Penghapusan meminta konfirmasi. Setelah transaksi berubah, angka di Dashboard, Budget, dan Laporan ikut diperbarui.
 * **Kategori Otomatis:** Kategori ditentukan dari kata kunci pada judul, misalnya "Kopi" menjadi *Makanan*, "Grab" menjadi *Transportasi*, dan "Netflix" menjadi *Hiburan*. Judul yang tidak cocok masuk ke *Lainnya*.
 
 ### 🎯 Budget
-* **Batas Anggaran per Kategori:** Makanan, Transportasi, Hiburan, dan Lainnya.
-* **Progress Bar Kustom:** Menampilkan pemakaian terhadap batas dalam format `Rp. terpakai / Rp. batas`, dengan warna berbeda tiap kategori.
+* **Batas Anggaran per Kategori:** Makanan, Transportasi, Hiburan, dan Lainnya. Ketuk ikon pensil untuk mengubah batas.
+* **Progress Bar:** Menampilkan pengeluaran pada bulan berjalan terhadap batas per kategori.
+* **Asisten Anggaran Bulanan:** Statusnya **Aman** jika pemakaian di bawah 80%, **Hampir Habis** mulai 80%, **Habis** jika tepat mencapai batas, dan **Terlampaui** jika pengeluaran melebihi batas. Saran belanja harian membagi sisa anggaran dengan jumlah hari sampai akhir bulan, termasuk hari ini, lalu membulatkannya ke bawah ke rupiah utuh. Saat anggaran terlampaui, kartu menunjukkan besar kelebihannya.
 
 ### 📈 Laporan
 * **Grafik Batang 6 Bulan Terakhir:** Total pengeluaran per bulan, diskalakan otomatis terhadap bulan dengan pengeluaran tertinggi.
+* **Ringkasan Bulanan:** Pilih bulan untuk melihat pemasukan, pengeluaran, arus kas bersih, dan jumlah transaksi. Arus kas bersih dihitung dari pemasukan dikurangi pengeluaran dalam bulan tersebut.
+* **Bagikan Laporan:** Pada Android, tombol **Bagikan laporan** membuka menu berbagi sistem dengan ringkasan dalam bentuk teks. Versi web dan desktop menyediakan tombol **Salin laporan**.
 
 ### 🛡️ Keandalan Data
-* **Penyimpanan Lokal Permanen:** Data tetap ada setelah aplikasi ditutup.
-* **Validasi Data Tersimpan:** Nominal, tipe, tanggal, dan ID diperiksa saat dimuat, sehingga data rusak tidak membuat aplikasi crash tanpa penjelasan.
+* **Penyimpanan SQLite:** API menyimpan transaksi, batas anggaran, dan saldo awal sehingga data tetap ada setelah aplikasi atau server dibuka ulang.
+* **Validasi Input dan Penanganan Gangguan API:** Form memeriksa nominal sebelum mengirim perubahan. Layar menampilkan tombol **Coba lagi** jika pemuatan data gagal.
 * **Format Rupiah Otomatis:** Semua nilai uang ditampilkan dengan format lokal Indonesia (`id_ID`).
 
 ## 🎨 Desain Antarmuka
@@ -66,7 +70,9 @@ Semua kartu memakai komponen kustom `BrutalistCard`: border hitam 3 px, sudut me
 | :--- | :--- |
 | Framework | Flutter (Material Design) |
 | Bahasa | Dart `^3.13.0` |
-| Penyimpanan Lokal | [`shared_preferences`](https://pub.dev/packages/shared_preferences) `^2.5.6` |
+| Komunikasi API | HTTP/JSON, pustaka `http` di Flutter, server Python |
+| Penyimpanan | SQLite di backend |
+| Menu berbagi Android | Flutter MethodChannel dan Android `Intent.ACTION_SEND` |
 | Format Mata Uang & Tanggal | [`intl`](https://pub.dev/packages/intl) `^0.20.2` |
 | Ikon | Material Icons & [`cupertino_icons`](https://pub.dev/packages/cupertino_icons) |
 | Analisis Kode | `flutter_lints` `^6.0.0` |
@@ -80,6 +86,7 @@ Pastikan lingkungan pengembangan Anda telah terpasang dan dikonfigurasi dengan b
 * [Flutter SDK](https://docs.flutter.dev/get-started/install) (dengan Dart SDK versi `^3.13.0`)
 * [Android Studio](https://developer.android.com/studio) atau [VS Code](https://code.visualstudio.com/) dengan ekstensi Flutter & Dart
 * Emulator Android / simulator iOS, atau perangkat fisik
+* Python 3.10 atau yang lebih baru
 
 ### Instalasi dan Eksekusi
 
@@ -95,7 +102,7 @@ Pastikan lingkungan pengembangan Anda telah terpasang dan dikonfigurasi dengan b
 ```bash
    flutter pub get
 ```
-4. Jalankan aplikasi pada emulator atau perangkat yang terhubung.
+4. Jalankan `python server_dompet.py` di terminal pertama, lalu jalankan Flutter di terminal kedua.
 ```bash
    flutter run
 ```
@@ -108,13 +115,7 @@ flutter test
 
 ### Membuat Build Rilis
 
-```bash
-# Android (APK)
-flutter build apk --release
-
-# Android (App Bundle)
-flutter build appbundle --release
-```
+Untuk APK Android yang terhubung lewat internet, ikuti [langkah demo HTTPS](cara_menjalankan.md#demo-dari-hp-lewat-internet).
 
 ## 🏗️ Arsitektur Aplikasi
 
@@ -128,13 +129,14 @@ flowchart TD
     B --> E[🎯 BudgetScreen]
     B --> F[📈 LaporanScreen]
     B <--> G[(💾 FinanceRepository)]
-    G <--> H[(SharedPreferences<br/>penyimpanan lokal)]
+    G <--> H[API Python]
+    H <--> DB[(SQLite)]
     G --> I[📦 Model<br/>Transaksi · Budget]
     C & D & E & F --> J[🧱 Widget Bersama<br/>BrutalistCard · AppHeader]
     C & D & E --> K[🇮🇩 formatRupiah]
 ```
 
-**Alur data:** `MainScreen` memegang daftar transaksi dan anggaran. Saat pengguna menambah transaksi, `FinanceRepository` menyimpannya sebagai JSON ke `SharedPreferences`. Keempat layar menerima data yang sama lewat parameter, sehingga angka di Dashboard, Budget, dan Laporan selalu sinkron.
+**Alur data.** `MainScreen` memegang transaksi, anggaran, dan saldo awal yang dimuat oleh `FinanceRepository`. Repository mengirim permintaan HTTP ke API, lalu API membaca atau menulis ke SQLite. Keempat layar memakai data yang sama untuk menghitung tampilan.
 
 ### Model Data
 
@@ -171,7 +173,7 @@ DompetPintar/
 │   │   ├── budget_screen.dart      # Progress anggaran per kategori
 │   │   └── laporan_screen.dart     # Grafik pengeluaran 6 bulan
 │   ├── services/
-│   │   └── finance_repository.dart # Baca/tulis data ke penyimpanan lokal
+│   │   └── finance_repository.dart # Baca/tulis data lewat API
 │   ├── utils/
 │   │   └── format_rupiah.dart      # Formatter mata uang Rupiah
 │   └── widgets/
@@ -179,26 +181,23 @@ DompetPintar/
 │       └── app_header.dart         # Header judul halaman
 ├── test/
 │   └── widget_test.dart            # Pengujian widget
+├── server_dompet.py                # API HTTP dengan database SQLite
 ├── analysis_options.yaml           # Aturan lint
 └── pubspec.yaml                    # Dependensi dan konfigurasi proyek
 ```
 
 ## 💾 Penyimpanan Data
 
-Data disimpan sebagai JSON pada `SharedPreferences` dengan dua kunci berversi:
-
-| Kunci | Isi |
+| Tabel SQLite | Isi |
 | :--- | :--- |
-| `finance.transactions.v1` | Daftar seluruh transaksi |
-| `finance.budgets.v1` | Daftar batas anggaran per kategori |
+| `transaksi` | Riwayat transaksi |
+| `anggaran` | Batas kategori |
+| `pengaturan` | Saldo awal |
 
-Pada peluncuran pertama, aplikasi mengisi contoh transaksi (gaji bulanan, makan siang, beli kuota) dan anggaran bawaan agar tampilan langsung terisi. Sufiks `v1` memudahkan migrasi bila format data berubah di versi berikutnya.
+Server mengisi transaksi contoh dan anggaran bawaan saat database baru dibuat. Database versi sebelumnya mendapat tabel pengaturan secara otomatis dan memakai saldo awal bawaan Rp10.150.000 sampai pengguna mengubahnya.
 
 ## 🗺️ Rencana Pengembangan
 
-- [ ] Ubah dan hapus transaksi
-- [ ] Ubah batas anggaran langsung dari aplikasi
-- [ ] Atur saldo awal oleh pengguna (saat ini nilainya tetap di dalam kode)
 - [ ] Tambah kategori kustom dan ikon per kategori
 - [ ] Grafik lingkaran untuk komposisi pengeluaran
 - [ ] Ekspor laporan ke PDF / CSV

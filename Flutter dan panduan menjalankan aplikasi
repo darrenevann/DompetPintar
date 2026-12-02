@@ -1,0 +1,15 @@
+ .vscode/tasks.json                                 |  40 [32m++[m
+ .../build/reports/problems/problems-report.html    | 659 [32m+++++++++++++++++++++[m
+ cara_menjalankan.md                                |  12 [32m+[m[31m-[m
+ lib/main.dart                                      |   2 [32m+[m[31m-[m
+ lib/screens/budget_screen.dart                     |   2 [32m+[m[31m-[m
+ lib/screens/dashboard_screen.dart                  |   2 [32m+[m[31m-[m
+ lib/screens/laporan_screen.dart                    |   2 [32m+[m[31m-[m
+ lib/screens/main_screen.dart                       |   2 [32m+[m[31m-[m
+ lib/screens/transaksi_screen.dart                  |   2 [32m+[m[31m-[m
+ lib/widgets/app_header.dart                        |   2 [32m+[m[31m-[m
+ lib/widgets/brutalist_card.dart                    |   2 [32m+[m[31m-[m
+ pubspec.lock                                       |  51 [32m+[m[31m-[m
+ pubspec.yaml                                       |   1 [32m+[m
+ test/widget_test.dart                              |   2 [32m+[m[31m-[m
+ 14 files changed, 760 insertions(+), 21 deletions(-)
